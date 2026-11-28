@@ -43,8 +43,8 @@ Comprehensive technical guides are available in the [`docs/`](docs/README.md) di
 
 ### 2. Installation
 ```bash
-git clone https://github.com/Tederby/WA-Bot-Engine.git
-cd WA-Bot-Engine
+git clone https://github.com/last43leon-cyber/point.git
+cd point
 npm install
 ```
 
@@ -75,7 +75,7 @@ pm2 logs bot1
 #### Mode C: Headless Pairing Code (No QR)
 Set `PAIRING_NUMBER` in `.env` or `ecosystem.config.cjs`:
 ```javascript
-PAIRING_NUMBER: "6281234567890" // Start with country code
+PAIRING_NUMBER: "9665XXXXXXXX" // Saudi number with country code
 ```
 Start the bot, copy the 8-character pairing code from the logs, and enter it under **Linked Devices** > **Link with phone number instead**.
 
