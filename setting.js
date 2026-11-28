@@ -12,17 +12,16 @@ const setting = {
     spamDelay: Number(process.env.SPAM_DELAY) || 3000, // ms cooldown per chat
 
     // ── Phone Number Normalization ──────────────────────────────────
-    // When users input local-format numbers (e.g. "08123..."), the engine
-    // prepends this country code. Set to your country's calling code.
-    defaultCountryCode: process.env.DEFAULT_COUNTRY_CODE || "62",
+    // Saudi Arabia is the default; override with DEFAULT_COUNTRY_CODE if needed.
+    defaultCountryCode: process.env.DEFAULT_COUNTRY_CODE || "966",
 
     // ── Cleanup ─────────────────────────────────────────────────────────
     tempDir: `./temp/${process.env.BOT_ID || "default"}`,
-    cleanupInterval: 10 * 60 * 1000,     // Scan every 10 minutes
-    fileExpiry: 30 * 60 * 1000,          // Delete temp files older than 30 minutes
-    replyHandlerExpiry: 15 * 60 * 1000,  // Expire reply handlers after 15 minutes
-    claimsPurgeAge: 5 * 60 * 1000,       // Purge message claims older than 5 minutes
-    vacuumInterval: 30 * 60 * 1000,      // Run SQLite VACUUM every 30 minutes
+    cleanupInterval: 10 * 60 * 1000,
+    fileExpiry: 30 * 60 * 1000,
+    replyHandlerExpiry: 15 * 60 * 1000,
+    claimsPurgeAge: 5 * 60 * 1000,
+    vacuumInterval: 30 * 60 * 1000,
 };
 
 export default setting;
