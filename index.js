@@ -423,7 +423,7 @@ function handleConnectionUpdate(update, sock) {
 }
 
 function handleMessageUpsert(upsert, sock) {
-  const message = messages(upsert, sock);
+  const message = Messages(upsert, sock);
   const decision = messageGuard.evaluateUpsert({
     upsertType: upsert?.type,
     message
