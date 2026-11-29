@@ -1,7 +1,7 @@
 {
   "name": "point-whatsapp-bot",
   "version": "1.4.0",
-  "description": "Point — WhatsApp bot for Termux, based on Wakaru (Baileys + TypeScript).",
+  "description": "بوت Point لواتساب على Termux وأندرويد، مبني على Baileys وTypeScript ومشروع Wakaru.",
   "private": true,
   "type": "module",
   "scripts": {
