@@ -213,7 +213,7 @@ export function scheduleMemoryRefresh(
         const safeSummary = safeAutoMemoryText(data.summary)
         if (safeSummary) setSummary(key, safeSummary)
       }
-      if (Array.isArray(data.facts)) addFacts(key, data.facts.map((fact) => safeAutoMemoryText(f)).filter(Boolean))
+      if (Array.isArray(data.facts)) addFacts(key, data.facts.map((fact) => safeAutoMemoryText(fact)).filter(Boolean))
     } catch {
       // best-effort: ignore summarization failures
     } finally {
