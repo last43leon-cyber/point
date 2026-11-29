@@ -67,14 +67,22 @@ export function initCleanup() {
 function purgeAllTemp(tempDir) {
     try {
         const files = fs.readdirSync(tempDir).filter((f) => f !== ".gitkeep");
+        let removed = 0;
         for (const file of files) {
             const fp = path.join(tempDir, file);
-            const stat = fs.lstatSync(fp);
-            // Never remove directories or symlinks during startup cleanup.
-            if (stat.isFile()) fs.unlinkSync(fp);
+            try {
+                const stat = fs.lstatSync(fp);
+                // Never remove directories or symlinks during startup cleanup.
+                if (stat.isFile()) {
+                    fs.unlinkSync(fp);
+                    removed++;
+                }
+            } catch (e) {
+                logger.warn("CLEANUP", `Skipped temp entry ${file}: ${e.message}`);
+            }
         }
-        if (files.length > 0) {
-            logger.info("CLEANUP", `Startup purge: removed ${files.length} temp file(s)`);
+        if (removed > 0) {
+            logger.info("CLEANUP", `Startup purge: removed ${removed} temp file(s)`);
         }
     } catch (e) {
         logger.error("CLEANUP", `Startup purge error: ${e.message}`);
