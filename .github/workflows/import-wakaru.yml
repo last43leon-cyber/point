@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth 1 --branch master https://github.com/salsabytes/Wakaru.git /tmp/wakaru
-          rsync -a --delete --exclude='.git' /tmp/wakaru/ "$GITHUB_WORKSPACE/"
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows/' /tmp/wakaru/ "$GITHUB_WORKSPACE/"
 
       - name: Validate source on Node 24
         uses: actions/setup-node@v4
