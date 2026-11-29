@@ -463,7 +463,7 @@ export default {
       text: query,
       quoted: ctx.quoted?.text,
       history: recentMsgs,
-      memory: formatMemory(histKey),
+      memory: formatMemory(memoryKey),
       activeTask: activeTaskStr || undefined,
       recentTask: recentRepo ? formatTaskHint(histKey) : undefined,
       hasPendingMedia: wantsMedia || !!files.length,
