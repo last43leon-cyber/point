@@ -13,6 +13,9 @@ on:
       - test/**
   workflow_dispatch:
 
+env:
+  POINT_BRANCH: ${{ github.ref_name }}
+
 jobs:
   test:
     strategy:

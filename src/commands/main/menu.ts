@@ -9,9 +9,9 @@ const ROOT = join(import.meta.dirname, '..', '..', '..')
 const META: { name: string; version: string } = (() => {
   try {
     const j = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { name?: string; version?: string }
-    return { name: (j.name ?? 'wakaru').toUpperCase(), version: j.version ?? '' }
+    return { name: 'POINT', version: j.version ?? '' }
   } catch {
-    return { name: 'WAKARU', version: '' }
+    return { name: 'POINT', version: '' }
   }
 })()
 
