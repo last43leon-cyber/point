@@ -98,7 +98,7 @@ export function handleMemoryIntent(key: string, text: string): 'remembered' | 'f
   if (!t) return null
 
   // Forget/clear, including Arabic commands. Exact phrases only to avoid accidental deletion.
-  if (/(?:امسح\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي)|احذف\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي)|انس[َ]?\s*(?:كل\s+)?(?:ما\s+)?(?:تعرفه\s+عني|ذاكرتي)|\b(lupa(?:kan)?\s+(semua\s+)?(ingatan|memori)|hapus\s+(semua\s+)?(ingatan|memori)|clear\s+(my\s+)?memory|forget\s+(everything|all|my\s+memory))\b)/i.test(t)) {
+  if (/(?:امسح\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي|(?:ال)?ذاكرة)|احذف\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي|(?:ال)?ذاكرة)|انس[َ]?\s*(?:كل\s+)?(?:ما\s+)?(?:تعرفه\s+عني|ذاكرتي)|\b(lupa(?:kan)?\s+(semua\s+)?(ingatan|memori)|hapus\s+(semua\s+)?(ingatan|memori)|clear\s+(my\s+)?memory|forget\s+(everything|all|my\s+memory))\b)/i.test(t)) {
     clearMemory(key)
     return 'forgot'
   }
