@@ -17,7 +17,7 @@ test('renderMenu groups commands and includes stats', async () => {
       { name: 'ytmp3', category: 'downloader' },
     ],
   })
-  assert.ok(m.startsWith('```\n✦ WAKARU'))
+  assert.ok(m.startsWith('```\n✦ POINT'))
   assert.ok(m.trimEnd().endsWith('```'))
   assert.ok(m.includes('── ✦ MAIN '))
   assert.ok(m.includes('── ◈ DOWNLOADER '))
