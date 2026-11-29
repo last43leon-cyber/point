@@ -173,7 +173,7 @@ export async function buildAgentSystem(ctx: CommandContext, opts: AgentSystemOpt
     listCommands(),
   ])
   const grounding = getGrounding(ctx.chat)
-  const memory = formatMemory(histKey)
+  const memory = ctx.isGroup ? '' : formatMemory(ctx.sender)
   const task = opts.activeTask || formatTaskScratchpad(histKey)
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const lang = language()
