@@ -1,7 +1,7 @@
 {
-  "name": "wakaru",
+  "name": "point-whatsapp-bot",
   "version": "1.4.0",
-  "description": "Wakaru (分かる) — a tiny WhatsApp bot that understands you. Built on Baileys + TypeScript.",
+  "description": "Point — WhatsApp bot for Termux, based on Wakaru (Baileys + TypeScript).",
   "private": true,
   "type": "module",
   "scripts": {

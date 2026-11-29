@@ -6,12 +6,12 @@ import { logger } from './logger.ts'
 const ROOT = join(import.meta.dirname, '..', '..')
 const BACKUP = join(ROOT, '.backup')
 
-export const readUpdateChannel = (): 'master' | 'release' => {
+export const readUpdateChannel = (): 'main' | 'release' => {
   try {
     const cfg = JSON.parse(readFileSync(join(ROOT, 'config.json'), 'utf8')) as { updateChannel?: unknown }
-    return cfg.updateChannel === 'release' ? 'release' : 'master'
+    return cfg.updateChannel === 'release' ? 'release' : 'main'
   } catch {
-    return 'master'
+    return 'main'
   }
 }
 
@@ -122,13 +122,13 @@ export const runUpdate = (): UpdateResult => {
       return { status: 'updated', head: latest }
     }
 
-    // master channel
+    // main channel
     sh('git', ['fetch', 'origin'])
-    const behind = Number(sh('git', ['rev-list', '--count', 'HEAD..origin/master']))
+    const behind = Number(sh('git', ['rev-list', '--count', 'HEAD..origin/main']))
     if (behind === 0) return { status: 'none' }
     if (dirtyTree()) return { status: 'conflict' }
     // tree is clean here, so reset handles diverged branches too (pull --ff-only aborts on those)
-    sh('git', ['reset', '--hard', 'origin/master'])
+    sh('git', ['reset', '--hard', 'origin/main'])
     try {
       installDeps()
       buildSticker()
@@ -169,13 +169,13 @@ export const relaunch = (): boolean => {
   }
 }
 
-// fire-and-forget check on boot — logs when the master branch is ahead (release channel skips)
+// fire-and-forget check on boot — logs when the main branch is ahead (release channel skips)
 export const checkForUpdate = (): void => {
   if (readUpdateChannel() === 'release') return
   setTimeout(() => {
     try {
       sh('git', ['fetch', 'origin'], 20_000)
-      const behind = Number(sh('git', ['rev-list', '--count', 'HEAD..origin/master'], 10_000))
+      const behind = Number(sh('git', ['rev-list', '--count', 'HEAD..origin/main'], 10_000))
       if (behind > 0) logger.info(`📦 ${behind} update tersedia — jalanin .update`)
     } catch {
       /* offline or no git — ignore */

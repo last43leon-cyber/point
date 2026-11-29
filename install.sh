@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Wakaru — one-shot installer for Termux, Linux, macOS, and Windows (Git Bash/WSL).
-# Works as `curl -fsSL <url> | bash` (installs into ./wakaru) or `./install.sh` (in place).
+# Point — one-shot installer for Termux, Linux, macOS, and Windows (Git Bash/WSL).
+# Works as `curl -fsSL <url> | bash` (installs into ./point) or `./install.sh` (in place).
 set -euo pipefail
 
-REPO="https://github.com/salsabytes/Wakaru.git"
+REPO="https://github.com/last43leon-cyber/point.git"
 IS_TERMUX=0
 [ -d /data/data/com.termux/files/usr ] && IS_TERMUX=1
 
@@ -93,23 +93,23 @@ fi
 
 
 
-step "Wakaru"
+step "Point"
 if [ -f src/index.ts ]; then
   DIR=.
   ok "inside the repo — installing in place"
 else
-  if [ ! -d wakaru ]; then
+  if [ ! -d point ]; then
     if ! has git; then
       skip "git is missing — install git, then re-run"
       exit 1
     fi
     mute "cloning..."
-    git clone "$REPO" wakaru
+    git clone "$REPO" point
   else
-    ok "wakaru/ already present"
+    ok "point/ already present"
   fi
-  DIR=wakaru
-  cd wakaru
+  DIR=point
+  cd point
 fi
 
 step "Dependencies"
@@ -153,7 +153,7 @@ build_engine native/sticker wakaru-sticker sticker
 build_engine native/audio wakaru-audio audio
 
 line
-printf "  ${PURPLE}${B}✨ All set — Wakaru is ready!${R}\n"
+printf "  ${PURPLE}${B}✨ All set — Point is ready!${R}\n"
 mute "  next:"
 printf "    ${B}cd ${DIR}${R}\n"
 printf "    ${B}npm run start${R}          ${M}# or: node src/index.ts${R}\n"

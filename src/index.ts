@@ -39,7 +39,7 @@ try {
 } catch {
   // git missing — marker still prints, just without a hash
 }
-logger.info(`Wakaru v${pkg.version} (${commit})`)
+logger.info(`Point v${pkg.version} (${commit})`)
 
 // binaries uploaded via a file manager (Pterodactyl etc.) often lose the +x bit — fix once at boot
 if (process.platform !== 'win32') {
