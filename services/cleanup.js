@@ -68,7 +68,10 @@ function purgeAllTemp(tempDir) {
     try {
         const files = fs.readdirSync(tempDir).filter((f) => f !== ".gitkeep");
         for (const file of files) {
-            fs.unlinkSync(path.join(tempDir, file));
+            const fp = path.join(tempDir, file);
+            const stat = fs.lstatSync(fp);
+            // Never remove directories or symlinks during startup cleanup.
+            if (stat.isFile()) fs.unlinkSync(fp);
         }
         if (files.length > 0) {
             logger.info("CLEANUP", `Startup purge: removed ${files.length} temp file(s)`);
@@ -91,8 +94,9 @@ function cleanupTempFiles(tempDir, maxAgeMs) {
         const files = fs.readdirSync(tempDir).filter((f) => f !== ".gitkeep");
         for (const file of files) {
             const fp = path.join(tempDir, file);
-            const stat = fs.statSync(fp);
-            if (now - stat.mtimeMs > maxAgeMs) {
+            const stat = fs.lstatSync(fp);
+            // Only purge regular files; leave folders and symlinks untouched.
+            if (stat.isFile() && now - stat.mtimeMs > maxAgeMs) {
                 fs.unlinkSync(fp);
                 count++;
             }
