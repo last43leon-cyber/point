@@ -426,10 +426,10 @@ export default {
     if (!query && (files.length || inline.length)) query = 'Tolong analisis file ini.'
     if (!query) return ctx.reply(await tx('aiUsage', { prefix: ctx.prefix }))
 
-    const memIntent = handleMemoryIntent(histKey, query)
+    const memoryKey = ctx.sender\n    const memIntent = handleMemoryIntent(memoryKey, query)
     if (memIntent) {
       if (pendingFiles.length) clearPendingAiFiles(histKey)
-      return ctx.reply(memIntent === 'forgot' ? 'Oke, ingatan aku soal kamu di chat ini sudah aku hapus ya.' : 'Oke, aku ingat itu ya.')
+      return ctx.reply(memIntent === 'forgot' ? 'Oke, ingatan pribadiku tentang kamu sudah aku hapus ya.' : 'Oke, aku ingat itu ya.')
     }
 
     let quotedBlock = ''
@@ -596,7 +596,7 @@ export default {
     if (finalText.trim()) {
       saveAiHistory(histKey, userText, finalText, files)
       if (pendingFiles.length) clearPendingAiFiles(histKey)
-      scheduleMemoryRefresh(histKey, getAiHistory(histKey), askLLM)
+      if (!ctx.isGroup) scheduleMemoryRefresh(memoryKey, getAiHistory(histKey), askLLM)
     } else {
       finalText = await tx('aiEmpty')
     }
