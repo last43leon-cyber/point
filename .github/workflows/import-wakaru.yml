@@ -1,0 +1,53 @@
+name: Import Wakaru bot into Point
+
+on:
+  push:
+    branches: [wakaru-import]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Point
+        uses: actions/checkout@v4
+        with:
+          ref: wakaru-import
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Import complete upstream source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch master https://github.com/salsabytes/Wakaru.git /tmp/wakaru
+          rsync -a --delete --exclude='.git' /tmp/wakaru/ "$GITHUB_WORKSPACE/"
+
+      - name: Validate source on Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install and run checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Commit and push import
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No import changes to commit."
+            exit 0
+          fi
+          git commit -m "Import complete Wakaru WhatsApp bot base"
+          git push origin wakaru-import
