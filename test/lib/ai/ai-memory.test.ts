@@ -37,7 +37,9 @@ test('oldest keys are pruned beyond the cap', () => {
 test('Arabic explicit remember and forget intents work', () => {
   assert.equal(mem.handleMemoryIntent('arabic:user', 'تذكر أني أحب البرمجة'), 'remembered')
   assert.deepEqual(mem.getMemory('arabic:user').facts, ['أني أحب البرمجة'])
-  assert.equal(mem.handleMemoryIntent('arabic:user', 'امسح ذاكرتي'), 'forgot')
+  assert.equal(mem.handleMemoryIntent('arabic:user', 'احفظ: أتعلم البرمجة'), 'remembered')
+  assert.deepEqual(mem.getMemory('arabic:user').facts, ['أني أحب البرمجة', 'أتعلم البرمجة'])
+  assert.equal(mem.handleMemoryIntent('arabic:user', 'امسح الذاكرة'), 'forgot')
   assert.deepEqual(mem.getMemory('arabic:user').facts, [])
 })
 
