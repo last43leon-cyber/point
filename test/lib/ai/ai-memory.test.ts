@@ -64,6 +64,19 @@ test('automatic memory skips contact and credential data', async () => {
   assert.equal(mem.getMemory(key).summary, '')
 })
 
+test('clearing memory prevents a pending automatic refresh from restoring it', async () => {
+  const key = 'auto-memory-clear-race'
+  const history = Array.from({ length: 6 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'assistant' | 'user', content: 'ordinary chat' }))
+  let resolveRefresh!: (value: string) => void
+  const pending = new Promise<string>((resolve) => { resolveRefresh = resolve })
+  mem.scheduleMemoryRefresh(key, history, () => pending)
+  mem.clearMemory(key)
+  resolveRefresh(JSON.stringify({ summary: 'Should not return', facts: ['should not return'] }))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(mem.getMemory(key).facts, [])
+  assert.equal(mem.getMemory(key).summary, '')
+})
+
 test('clear removes one key only', () => {
   mem.addFacts('chat:keep', ['keep'])
   mem.addFacts('chat:drop', ['drop'])
