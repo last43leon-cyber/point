@@ -4,7 +4,6 @@
 set -euo pipefail
 
 REPO="https://github.com/last43leon-cyber/point.git"
-BRANCH="${POINT_BRANCH:-main}"
 IS_TERMUX=0
 [ -d /data/data/com.termux/files/usr ] && IS_TERMUX=1
 
@@ -105,7 +104,7 @@ else
       exit 1
     fi
     mute "cloning..."
-    git clone --depth 1 --branch "$BRANCH" "$REPO" point
+    git clone "$REPO" point
   else
     ok "point/ already present"
   fi
