@@ -32,7 +32,7 @@ jobs:
           cp install.sh "$tmp/"
           cd "$tmp"
           bash install.sh
-          cd wakaru
+          cd point
           test -d node_modules
           npm run typecheck
           npm test
