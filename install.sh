@@ -4,7 +4,7 @@
 set -euo pipefail
 
 REPO="https://github.com/last43leon-cyber/point.git"
-BRANCH="${POINT_BRANCH:-main}"
+BRANCH="${POINT_BRANCH:-main}" # override for CI or alternate branches; defaults to Point main
 IS_TERMUX=0
 [ -d /data/data/com.termux/files/usr ] && IS_TERMUX=1
 
