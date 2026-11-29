@@ -45,7 +45,7 @@ refresh_node() {
   return 1
 }
 
-printf "${PURPLE}${B}  ✨ Wakaru — one-shot installer${R}\n"
+printf "${PURPLE}${B}  ✨ Point — one-shot installer${R}\n"
 mute "  Termux · Linux · macOS · Windows (Git Bash/WSL)"
 line
 
