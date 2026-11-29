@@ -14,6 +14,9 @@ export const MEMORY_MAX_KEYS = 2000
 type Mem = { summary: string; facts: string[]; updatedAt: number }
 
 const mem = new Map<string, Mem>()
+const revisions = new Map<string, number>()
+
+const bumpRevision = (key: string): void => revisions.set(key, (revisions.get(key) ?? 0) + 1)
 
 const pruneOldest = (): void => {
   while (mem.size > MEMORY_MAX_KEYS) {
@@ -74,6 +77,7 @@ export function addFacts(key: string, facts: string[]): void {
     set.add(k)
     nextFacts.push(f)
   }
+  bumpRevision(key)
   mem.set(key, { summary: cur.summary, facts: nextFacts.slice(-FACTS_MAX), updatedAt: Date.now() })
   pruneOldest()
   saveJson('ai-memory.json')
@@ -81,12 +85,14 @@ export function addFacts(key: string, facts: string[]): void {
 
 export function setSummary(key: string, summary: string): void {
   const cur = getMemory(key)
+  bumpRevision(key)
   mem.set(key, { summary: trim(summary, SUMMARY_MAX), facts: cur.facts, updatedAt: Date.now() })
   pruneOldest()
   saveJson('ai-memory.json')
 }
 
 export function clearMemory(key: string): void {
+  bumpRevision(key)
   mem.delete(key)
   saveJson('ai-memory.json')
 }
@@ -186,6 +192,7 @@ export function scheduleMemoryRefresh(
   if (refreshing.has(key) || now - (lastRefreshAt.get(key) ?? 0) < REFRESH_EVERY_MS || history.length < 6) return
   refreshing.add(key)
   lastRefreshAt.set(key, now)
+  const startingRevision = revisions.get(key) ?? 0
 
   void (async () => {
     try {
@@ -201,7 +208,7 @@ export function scheduleMemoryRefresh(
       ]
       const out = await ask(prompt)
       const data = tryParse(out)
-      if (!data) return
+      if (!data || (revisions.get(key) ?? 0) !== startingRevision) return
       if (typeof data.summary === 'string' && data.summary.trim()) {
         const safeSummary = safeAutoMemoryText(data.summary)
         if (safeSummary) setSummary(key, safeSummary)
