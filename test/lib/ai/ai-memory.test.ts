@@ -52,7 +52,7 @@ test('memory keys keep different users isolated', () => {
 
 test('automatic memory skips contact and credential data', async () => {
   const key = 'auto-memory-safety'
-  const history = Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'ordinary chat' }))
+  const history = Array.from({ length: 6 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'assistant' | 'user', content: 'ordinary chat' }))
   mem.scheduleMemoryRefresh(key, history, async () => JSON.stringify({
     summary: 'User likes coding. Phone: 5551234567',
     facts: ['Likes programming', 'Email: test@example.com', 'API token: abc123secret', 'Enjoys debugging'],
