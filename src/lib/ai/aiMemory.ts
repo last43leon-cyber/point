@@ -37,6 +37,15 @@ const trim = (s: string, max: number): string => {
 
 const normFact = (s: string): string => trim(s.replace(/^[-*•\d.\s]+/, ''), FACT_MAX)
 
+// Conservative guard for automatic memory extraction. Explicit user requests to remember
+// something are handled separately; auto-extraction should avoid contact/credential data.
+const SENSITIVE_MEMORY_RE =
+  /(?:\b\d{8,}\b|\b\d{3,4}[-\s]?\d{3,4}[-\s]?\d{3,4}\b|\b\d{5,}[-\s]?\d{4,}\b|\b\d{2,3}[-\s]?\d{2,}[-\s]?\d{2,4}\b|\b(?:password|passwd|secret|token|api[ -]?key|private key|otp|pin|cvv|credit card|bank account|email|phone number|address)\b|(?:كلمة\s*المرور|رمز\s*التحقق|رمز\s*الدخول|رقم\s*الهوية|الهوية\s*الوطنية|رقم\s*الحساب|بطاقة\s*البنك|رقم\s*الجوال|رقم\s*الهاتف|عنوان\s*السكن|مفتاح\s*سري|رمز\s*سري))/i
+
+const safeAutoMemoryText = (text: string): string =>
+  SENSITIVE_MEMORY_RE.test(String(text || '')) ? '' : trim(text, SUMMARY_MAX)
+
+
 const load = (): void => {
   const raw = readJson<Record<string, Mem>>('ai-memory.json', {})
   for (const [k, v] of Object.entries(raw)) {
@@ -193,8 +202,11 @@ export function scheduleMemoryRefresh(
       const out = await ask(prompt)
       const data = tryParse(out)
       if (!data) return
-      if (typeof data.summary === 'string' && data.summary.trim()) setSummary(key, data.summary)
-      if (Array.isArray(data.facts)) addFacts(key, data.facts)
+      if (typeof data.summary === 'string' && data.summary.trim()) {
+        const safeSummary = safeAutoMemoryText(data.summary)
+        if (safeSummary) setSummary(key, safeSummary)
+      }
+      if (Array.isArray(data.facts)) addFacts(key, data.facts.map((fact) => safeAutoMemoryText(f)).filter(Boolean))
     } catch {
       // best-effort: ignore summarization failures
     } finally {
