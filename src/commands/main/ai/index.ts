@@ -426,7 +426,8 @@ export default {
     if (!query && (files.length || inline.length)) query = 'Tolong analisis file ini.'
     if (!query) return ctx.reply(await tx('aiUsage', { prefix: ctx.prefix }))
 
-    const memoryKey = ctx.sender\n    const memIntent = handleMemoryIntent(memoryKey, query)
+    const memoryKey = ctx.sender
+    const memIntent = handleMemoryIntent(memoryKey, query)
     if (memIntent) {
       if (pendingFiles.length) clearPendingAiFiles(histKey)
       return ctx.reply(memIntent === 'forgot' ? 'Oke, ingatan pribadiku tentang kamu sudah aku hapus ya.' : 'Oke, aku ingat itu ya.')
