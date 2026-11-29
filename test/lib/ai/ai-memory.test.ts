@@ -50,6 +50,20 @@ test('memory keys keep different users isolated', () => {
   assert.deepEqual(mem.getMemory('user:b').facts, ['B'])
 })
 
+test('automatic memory skips contact and credential data', async () => {
+  const key = 'auto-memory-safety'
+  const history = Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'ordinary chat' }))
+  mem.scheduleMemoryRefresh(key, history, async () => JSON.stringify({
+    summary: 'User likes coding. Phone: 5551234567',
+    facts: ['Likes programming', 'Email: test@example.com', 'API token: abc123secret', 'Enjoys debugging'],
+  }))
+  for (let i = 0; i < 30 && mem.getMemory(key).facts.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  assert.deepEqual(mem.getMemory(key).facts, ['Likes programming', 'Enjoys debugging'])
+  assert.equal(mem.getMemory(key).summary, '')
+})
+
 test('clear removes one key only', () => {
   mem.addFacts('chat:keep', ['keep'])
   mem.addFacts('chat:drop', ['drop'])
