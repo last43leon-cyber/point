@@ -34,7 +34,21 @@ test('oldest keys are pruned beyond the cap', () => {
   assert.deepEqual(mem.getMemory(`k${mem.MEMORY_MAX_KEYS}`).facts, [`v${mem.MEMORY_MAX_KEYS}`])
 })
 
-test('Arabic explicit remember and forget intents work', () => {\n  assert.equal(mem.handleMemoryIntent('arabic:user', 'تذكر أني أحب البرمجة'), 'remembered')\n  assert.deepEqual(mem.getMemory('arabic:user').facts, ['أني أحب البرمجة'])\n  assert.equal(mem.handleMemoryIntent('arabic:user', 'امسح ذاكرتي'), 'forgot')\n  assert.deepEqual(mem.getMemory('arabic:user').facts, [])\n})\n\ntest('memory keys keep different users isolated', () => {\n  mem.addFacts('user:a', ['A'])\n  mem.addFacts('user:b', ['B'])\n  assert.deepEqual(mem.getMemory('user:a').facts, ['A'])\n  assert.deepEqual(mem.getMemory('user:b').facts, ['B'])\n})\n\ntest('clear removes one key only', () => {
+test('Arabic explicit remember and forget intents work', () => {
+  assert.equal(mem.handleMemoryIntent('arabic:user', 'تذكر أني أحب البرمجة'), 'remembered')
+  assert.deepEqual(mem.getMemory('arabic:user').facts, ['أني أحب البرمجة'])
+  assert.equal(mem.handleMemoryIntent('arabic:user', 'امسح ذاكرتي'), 'forgot')
+  assert.deepEqual(mem.getMemory('arabic:user').facts, [])
+})
+
+test('memory keys keep different users isolated', () => {
+  mem.addFacts('user:a', ['A'])
+  mem.addFacts('user:b', ['B'])
+  assert.deepEqual(mem.getMemory('user:a').facts, ['A'])
+  assert.deepEqual(mem.getMemory('user:b').facts, ['B'])
+})
+
+test('clear removes one key only', () => {
   mem.addFacts('chat:keep', ['keep'])
   mem.addFacts('chat:drop', ['drop'])
   mem.clearMemory('chat:drop')
