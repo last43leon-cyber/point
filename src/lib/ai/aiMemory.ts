@@ -97,14 +97,14 @@ export function handleMemoryIntent(key: string, text: string): 'remembered' | 'f
   const t = String(text || '').trim()
   if (!t) return null
 
-  // forget/clear
-  if (/\b(lupa(?:kan)?\s+(semua\s+)?(ingatan|memori)|hapus\s+(semua\s+)?(ingatan|memori)|clear\s+(my\s+)?memory|forget\s+(everything|all|my\s+memory))\b/i.test(t)) {
+  // Forget/clear, including Arabic commands. Exact phrases only to avoid accidental deletion.
+  if (/(?:امسح\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي)|احذف\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي)|انس[َ]?\s*(?:كل\s+)?(?:ما\s+)?(?:تعرفه\s+عني|ذاكرتي)|\b(lupa(?:kan)?\s+(semua\s+)?(ingatan|memori)|hapus\s+(semua\s+)?(ingatan|memori)|clear\s+(my\s+)?memory|forget\s+(everything|all|my\s+memory))\b)/i.test(t)) {
     clearMemory(key)
     return 'forgot'
   }
 
-  // remember that...
-  const m = t.match(/^(?:tolong\s+)?(?:ingat(?:kan)?(?:\s+(?:ya|dong))?(?:\s+bahwa)?|remember(?:\s+that)?)\s*[:,-]?\s+(.+)$/i)
+  // Explicit remember/save commands in Arabic, Indonesian and English.
+  const m = t.match(/^(?:تذكر|تذكّر|احفظ|سجل|خزن|خزّن|(?:tolong\s+)?(?:ingat(?:kan)?(?:\s+(?:ya|dong))?(?:\s+bahwa)?|remember(?:\s+that)?))\s*[:،,-]?\s*(?:أن|ان|إن|bahwa)?\s+(.+)$/i)
   if (m?.[1]) {
     const fact = normFact(m[1])
     if (fact) {
@@ -148,20 +148,21 @@ export function describeMessage(msg: WAMessage, max = 180): string {
 }
 import type { ChatMsg } from './llm.ts'
 
-// --- Async memory refresh (non-blocking, best-effort) ---
-// After chats, ask the LLM to produce a short summary + durable facts.
-// Runs in background so replies stay fast; throttled to avoid extra cost.
-
-let refreshing = false
-let lastRefreshAt = 0
-const REFRESH_EVERY_MS = 3 * 60 * 1000 // min gap between refresh runs
+// --- Async memory refresh: independent per user, best-effort and throttled ---
+const refreshing = new Set<string>()
+const lastRefreshAt = new Map<string, number>()
+const REFRESH_EVERY_MS = 3 * 60 * 1000
 
 const tryParse = (text: string): { summary?: string; facts?: string[] } | null => {
-  // Try to extract a JSON object from the model reply
   const m = text.match(/\{[\s\S]*\}/)
   if (!m) return null
   try {
-    return JSON.parse(m[0])
+    const data = JSON.parse(m[0])
+    if (!data || typeof data !== 'object') return null
+    return {
+      ...(typeof data.summary === 'string' ? { summary: data.summary } : {}),
+      ...(Array.isArray(data.facts) ? { facts: data.facts.filter((f: unknown) => typeof f === 'string').slice(0, 5) } : {}),
+    }
   } catch {
     return null
   }
@@ -173,10 +174,9 @@ export function scheduleMemoryRefresh(
   ask: (msgs: ChatMsg[]) => Promise<string>,
 ): void {
   const now = Date.now()
-  // Skip if busy, too soon, or not enough history to summarize
-  if (refreshing || now - lastRefreshAt < REFRESH_EVERY_MS || history.length < 6) return
-  refreshing = true
-  lastRefreshAt = now
+  if (refreshing.has(key) || now - (lastRefreshAt.get(key) ?? 0) < REFRESH_EVERY_MS || history.length < 6) return
+  refreshing.add(key)
+  lastRefreshAt.set(key, now)
 
   void (async () => {
     try {
@@ -185,8 +185,8 @@ export function scheduleMemoryRefresh(
         {
           role: 'system',
           content:
-            'Extract durable memory about the USER from this chat. Return ONLY JSON: {"summary":"1-2 short sentences","facts":["short fact",...]}. ' +
-            'Facts must be stable/useful (preferences, name, goals). No secrets, no one-off requests. Keep summary < 300 chars, max 5 facts.',
+            'Extract durable memory about the USER from this private chat only. Return ONLY JSON: {"summary":"1-2 short sentences","facts":["short fact",...]}. ' +
+            'Only stable preferences, identity details, long-term goals, and useful personal context. Do not save secrets, sensitive data, transient details, assistant statements, or guesses. Max 5 facts; summary under 300 characters. Do not infer new facts.',
         },
         { role: 'user', content: recent },
       ]
@@ -194,11 +194,11 @@ export function scheduleMemoryRefresh(
       const data = tryParse(out)
       if (!data) return
       if (typeof data.summary === 'string' && data.summary.trim()) setSummary(key, data.summary)
-      if (Array.isArray(data.facts)) addFacts(key, data.facts.map(String))
+      if (Array.isArray(data.facts)) addFacts(key, data.facts)
     } catch {
       // best-effort: ignore summarization failures
     } finally {
-      refreshing = false
+      refreshing.delete(key)
     }
   })()
 }
