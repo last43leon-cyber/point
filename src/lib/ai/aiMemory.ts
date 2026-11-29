@@ -16,7 +16,9 @@ type Mem = { summary: string; facts: string[]; updatedAt: number }
 const mem = new Map<string, Mem>()
 const revisions = new Map<string, number>()
 
-const bumpRevision = (key: string): void => revisions.set(key, (revisions.get(key) ?? 0) + 1)
+const bumpRevision = (key: string): void => {
+  revisions.set(key, (revisions.get(key) ?? 0) + 1)
+}
 
 const pruneOldest = (): void => {
   while (mem.size > MEMORY_MAX_KEYS) {
