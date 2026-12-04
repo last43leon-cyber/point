@@ -34,6 +34,49 @@ test('oldest keys are pruned beyond the cap', () => {
   assert.deepEqual(mem.getMemory(`k${mem.MEMORY_MAX_KEYS}`).facts, [`v${mem.MEMORY_MAX_KEYS}`])
 })
 
+test('Arabic explicit remember and forget intents work', () => {
+  assert.equal(mem.handleMemoryIntent('arabic:user', 'تذكر أني أحب البرمجة'), 'remembered')
+  assert.deepEqual(mem.getMemory('arabic:user').facts, ['أني أحب البرمجة'])
+  assert.equal(mem.handleMemoryIntent('arabic:user', 'احفظ: أتعلم البرمجة'), 'remembered')
+  assert.deepEqual(mem.getMemory('arabic:user').facts, ['أني أحب البرمجة', 'أتعلم البرمجة'])
+  assert.equal(mem.handleMemoryIntent('arabic:user', 'امسح الذاكرة'), 'forgot')
+  assert.deepEqual(mem.getMemory('arabic:user').facts, [])
+})
+
+test('memory keys keep different users isolated', () => {
+  mem.addFacts('user:a', ['A'])
+  mem.addFacts('user:b', ['B'])
+  assert.deepEqual(mem.getMemory('user:a').facts, ['A'])
+  assert.deepEqual(mem.getMemory('user:b').facts, ['B'])
+})
+
+test('automatic memory skips contact and credential data', async () => {
+  const key = 'auto-memory-safety'
+  const history = Array.from({ length: 6 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'assistant' | 'user', content: 'ordinary chat' }))
+  mem.scheduleMemoryRefresh(key, history, async () => JSON.stringify({
+    summary: 'User likes coding. Phone: 5551234567',
+    facts: ['Likes programming', 'Email: test@example.com', 'API token: abc123secret', 'Enjoys debugging'],
+  }))
+  for (let i = 0; i < 30 && mem.getMemory(key).facts.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  assert.deepEqual(mem.getMemory(key).facts, ['Likes programming', 'Enjoys debugging'])
+  assert.equal(mem.getMemory(key).summary, '')
+})
+
+test('clearing memory prevents a pending automatic refresh from restoring it', async () => {
+  const key = 'auto-memory-clear-race'
+  const history = Array.from({ length: 6 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'assistant' | 'user', content: 'ordinary chat' }))
+  let resolveRefresh!: (value: string) => void
+  const pending = new Promise<string>((resolve) => { resolveRefresh = resolve })
+  mem.scheduleMemoryRefresh(key, history, () => pending)
+  mem.clearMemory(key)
+  resolveRefresh(JSON.stringify({ summary: 'Should not return', facts: ['should not return'] }))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(mem.getMemory(key).facts, [])
+  assert.equal(mem.getMemory(key).summary, '')
+})
+
 test('clear removes one key only', () => {
   mem.addFacts('chat:keep', ['keep'])
   mem.addFacts('chat:drop', ['drop'])

@@ -14,6 +14,11 @@ export const MEMORY_MAX_KEYS = 2000
 type Mem = { summary: string; facts: string[]; updatedAt: number }
 
 const mem = new Map<string, Mem>()
+const revisions = new Map<string, number>()
+
+const bumpRevision = (key: string): void => {
+  revisions.set(key, (revisions.get(key) ?? 0) + 1)
+}
 
 const pruneOldest = (): void => {
   while (mem.size > MEMORY_MAX_KEYS) {
@@ -36,6 +41,15 @@ const trim = (s: string, max: number): string => {
 }
 
 const normFact = (s: string): string => trim(s.replace(/^[-*•\d.\s]+/, ''), FACT_MAX)
+
+// Conservative guard for automatic memory extraction. Explicit user requests to remember
+// something are handled separately; auto-extraction should avoid contact/credential data.
+const SENSITIVE_MEMORY_RE =
+  /(?:\b\d{8,}\b|\b\d{3,4}[-\s]?\d{3,4}[-\s]?\d{3,4}\b|\b\d{5,}[-\s]?\d{4,}\b|\b\d{2,3}[-\s]?\d{2,}[-\s]?\d{2,4}\b|\b(?:password|passwd|secret|token|api[ -]?key|private key|otp|pin|cvv|credit card|bank account|email|phone number|address)\b|(?:كلمة\s*المرور|رمز\s*التحقق|رمز\s*الدخول|رقم\s*الهوية|الهوية\s*الوطنية|رقم\s*الحساب|بطاقة\s*البنك|رقم\s*الجوال|رقم\s*الهاتف|عنوان\s*السكن|مفتاح\s*سري|رمز\s*سري))/i
+
+const safeAutoMemoryText = (text: string): string =>
+  SENSITIVE_MEMORY_RE.test(String(text || '')) ? '' : trim(text, SUMMARY_MAX)
+
 
 const load = (): void => {
   const raw = readJson<Record<string, Mem>>('ai-memory.json', {})
@@ -65,6 +79,7 @@ export function addFacts(key: string, facts: string[]): void {
     set.add(k)
     nextFacts.push(f)
   }
+  bumpRevision(key)
   mem.set(key, { summary: cur.summary, facts: nextFacts.slice(-FACTS_MAX), updatedAt: Date.now() })
   pruneOldest()
   saveJson('ai-memory.json')
@@ -72,12 +87,14 @@ export function addFacts(key: string, facts: string[]): void {
 
 export function setSummary(key: string, summary: string): void {
   const cur = getMemory(key)
+  bumpRevision(key)
   mem.set(key, { summary: trim(summary, SUMMARY_MAX), facts: cur.facts, updatedAt: Date.now() })
   pruneOldest()
   saveJson('ai-memory.json')
 }
 
 export function clearMemory(key: string): void {
+  bumpRevision(key)
   mem.delete(key)
   saveJson('ai-memory.json')
 }
@@ -97,14 +114,14 @@ export function handleMemoryIntent(key: string, text: string): 'remembered' | 'f
   const t = String(text || '').trim()
   if (!t) return null
 
-  // forget/clear
-  if (/\b(lupa(?:kan)?\s+(semua\s+)?(ingatan|memori)|hapus\s+(semua\s+)?(ingatan|memori)|clear\s+(my\s+)?memory|forget\s+(everything|all|my\s+memory))\b/i.test(t)) {
+  // Forget/clear, including Arabic commands. Exact phrases only to avoid accidental deletion.
+  if (/(?:امسح\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي|(?:ال)?ذاكرة)|احذف\s+(?:كل\s+)?(?:ذاكرتي|ذكرياتي|(?:ال)?ذاكرة)|انس[َ]?\s*(?:كل\s+)?(?:ما\s+)?(?:تعرفه\s+عني|ذاكرتي)|\b(lupa(?:kan)?\s+(semua\s+)?(ingatan|memori)|hapus\s+(semua\s+)?(ingatan|memori)|clear\s+(my\s+)?memory|forget\s+(everything|all|my\s+memory))\b)/i.test(t)) {
     clearMemory(key)
     return 'forgot'
   }
 
-  // remember that...
-  const m = t.match(/^(?:tolong\s+)?(?:ingat(?:kan)?(?:\s+(?:ya|dong))?(?:\s+bahwa)?|remember(?:\s+that)?)\s*[:,-]?\s+(.+)$/i)
+  // Explicit remember/save commands in Arabic, Indonesian and English.
+  const m = t.match(/^(?:تذكر|تذكّر|احفظ|سجل|خزن|خزّن|(?:tolong\s+)?(?:ingat(?:kan)?(?:\s+(?:ya|dong))?(?:\s+bahwa)?|remember(?:\s+that)?))\s*[:،,-]?\s*(?:أن|ان|إن|bahwa)?\s+(.+)$/i)
   if (m?.[1]) {
     const fact = normFact(m[1])
     if (fact) {
@@ -148,20 +165,21 @@ export function describeMessage(msg: WAMessage, max = 180): string {
 }
 import type { ChatMsg } from './llm.ts'
 
-// --- Async memory refresh (non-blocking, best-effort) ---
-// After chats, ask the LLM to produce a short summary + durable facts.
-// Runs in background so replies stay fast; throttled to avoid extra cost.
-
-let refreshing = false
-let lastRefreshAt = 0
-const REFRESH_EVERY_MS = 3 * 60 * 1000 // min gap between refresh runs
+// --- Async memory refresh: independent per user, best-effort and throttled ---
+const refreshing = new Set<string>()
+const lastRefreshAt = new Map<string, number>()
+const REFRESH_EVERY_MS = 3 * 60 * 1000
 
 const tryParse = (text: string): { summary?: string; facts?: string[] } | null => {
-  // Try to extract a JSON object from the model reply
   const m = text.match(/\{[\s\S]*\}/)
   if (!m) return null
   try {
-    return JSON.parse(m[0])
+    const data = JSON.parse(m[0])
+    if (!data || typeof data !== 'object') return null
+    return {
+      ...(typeof data.summary === 'string' ? { summary: data.summary } : {}),
+      ...(Array.isArray(data.facts) ? { facts: data.facts.filter((f: unknown) => typeof f === 'string').slice(0, 5) } : {}),
+    }
   } catch {
     return null
   }
@@ -173,10 +191,10 @@ export function scheduleMemoryRefresh(
   ask: (msgs: ChatMsg[]) => Promise<string>,
 ): void {
   const now = Date.now()
-  // Skip if busy, too soon, or not enough history to summarize
-  if (refreshing || now - lastRefreshAt < REFRESH_EVERY_MS || history.length < 6) return
-  refreshing = true
-  lastRefreshAt = now
+  if (refreshing.has(key) || now - (lastRefreshAt.get(key) ?? 0) < REFRESH_EVERY_MS || history.length < 6) return
+  refreshing.add(key)
+  lastRefreshAt.set(key, now)
+  const startingRevision = revisions.get(key) ?? 0
 
   void (async () => {
     try {
@@ -185,20 +203,23 @@ export function scheduleMemoryRefresh(
         {
           role: 'system',
           content:
-            'Extract durable memory about the USER from this chat. Return ONLY JSON: {"summary":"1-2 short sentences","facts":["short fact",...]}. ' +
-            'Facts must be stable/useful (preferences, name, goals). No secrets, no one-off requests. Keep summary < 300 chars, max 5 facts.',
+            'Extract durable memory about the USER from this private chat only. Return ONLY JSON: {"summary":"1-2 short sentences","facts":["short fact",...]}. ' +
+            'Only stable preferences, identity details, long-term goals, and useful personal context. Do not save secrets, sensitive data, transient details, assistant statements, or guesses. Max 5 facts; summary under 300 characters. Do not infer new facts.',
         },
         { role: 'user', content: recent },
       ]
       const out = await ask(prompt)
       const data = tryParse(out)
-      if (!data) return
-      if (typeof data.summary === 'string' && data.summary.trim()) setSummary(key, data.summary)
-      if (Array.isArray(data.facts)) addFacts(key, data.facts.map(String))
+      if (!data || (revisions.get(key) ?? 0) !== startingRevision) return
+      if (typeof data.summary === 'string' && data.summary.trim()) {
+        const safeSummary = safeAutoMemoryText(data.summary)
+        if (safeSummary) setSummary(key, safeSummary)
+      }
+      if (Array.isArray(data.facts)) addFacts(key, data.facts.map((fact) => safeAutoMemoryText(fact)).filter(Boolean))
     } catch {
       // best-effort: ignore summarization failures
     } finally {
-      refreshing = false
+      refreshing.delete(key)
     }
   })()
 }
